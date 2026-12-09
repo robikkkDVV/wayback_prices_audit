@@ -9,5 +9,4 @@ WORKDIR /app
 COPY --from=builder /opt/venv /opt/venv
 COPY . .
 RUN mkdir -p /app/logs
-EXPOSE 8000
 CMD ["python", "-m", "wayback_audit.web.app"]
