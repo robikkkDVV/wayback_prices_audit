@@ -1,3 +1,93 @@
+# Setup
+## Requirements
+
+- Docker with the Compose plugin (`docker compose`)
+- `make`
+- `git`
+
+## First install
+
+```bash
+git clone https://github.com/robikkkDVV/wayback_prices_audit.git
+cd wayback_prices_audit
+make setup
+```
+
+The app is then available at http://localhost:8000 (host port 8000 -> container port 5000).
+
+Check that it is up:
+
+```bash
+make status
+make health
+```
+
+## Daily dev loop
+
+Code is copied into the image (`COPY . .`), so code changes need a rebuild.
+
+```bash
+# build, start and follow logs
+make dev
+
+# quick rebuild after code changes (uses cache)
+make r
+
+# full rebuild without cache
+make rebuild
+
+# wipe container + image and start from scratch
+make fresh
+```
+
+## Update to the latest version
+
+```bash
+make update
+```
+
+This runs `git pull --ff-only`, rebuilds the image and recreates the container.
+
+## Manage
+
+```bash
+make up         # start (no rebuild)
+make down       # stop and remove containers and network
+make restart    # restart the container (no rebuild)
+make status     # show container status
+make logs       # follow logs
+make shell      # open a shell in the running container
+make exec CMD="python --version"   # run a command in the container
+make health     # HTTP check on the host port
+make config     # print the resolved compose config
+make clean      # remove containers and built image (keeps ./logs)
+make help       # list all targets
+```
+
+## Makefile variables
+
+Override on the command line:
+
+```bash
+make up TAG=v1.0 PORT=8000
+```
+
+| Variable  | Default      | Description                             |
+|-----------|--------------|-----------------------------------------|
+| `TAG`     | `latest`     | Image tag (`apiserver:<TAG>`)           |
+| `PORT`    | `8000`       | Host port used by `health` and `setup`  |
+| `SERVICE` | `apiserver`  | Compose service name                    |
+| `COMPOSE` | `docker compose` | Compose command                     |
+
+`PORT` is only used for the health check and the printed URL. To change the actual published port, edit `ports` in `docker-compose.yml`.
+
+## Notes
+
+- Logs are written to `./logs` (mounted into `/app/logs`) and survive rebuilds. `make clean` does not delete them.
+- Container logs are rotated by Docker: 3 files of 10 MB each.
+- The container restarts automatically unless stopped manually (`restart: unless-stopped`).
+- Makefile recipes must be indented with tabs, not spaces.
+
 # Wayback Audit
 
 Инструмент собирает **историю цен товаров** из архива Wayback Machine, извлекает данные с сохранённых снимков страниц с помощью LLM и собирает результат в Excel-отчёт с аналитической справкой.
@@ -332,4 +422,3 @@ FLASK_SECRET_KEY=change_me_in_production
 | `requirements.txt` | зависимости Python |
 
 Скачивание HTML идёт через `https://web.archive.org/web/<timestamp>id_/<url>` — «сырой» HTML без подмены ресурсов. Поиск снимков — через Wayback CDX API. Модель вызывается по OpenAI-совместимому HTTP API (Foundation Models).
-
